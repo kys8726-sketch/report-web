@@ -15,8 +15,10 @@ real confusion later. Two things matter equally: catching real problems, and nev
 ## Reviewer identity
 
 Every Word comment you add is written under the reviewer's name, not yours — the team treats this
-as 김영석's review, not an AI's. Use `--author "김영석" --initials "YS"` on every `comment.py` call.
-If a different person is doing the review, ask for their name and initials instead of assuming.
+as 김영석's review, not an AI's. Use `--author "김영석" --initials "YS"` on every `comment.py` call,
+and use `KYS` as the reviewer initials in filenames (see Step 1). If a different person is doing
+the review, ask for their name/initials instead of assuming, and use those consistently in both
+places.
 
 ## Before you start
 
@@ -46,7 +48,9 @@ these are your Results figures/graphs/tables). Match each image to the paragraph
 near in `document.xml` (via the relationship ID in `word/_rels/document.xml.rels`) so you know
 which figure a given piece of narrative text is talking about.
 
-Work on a **copy**: everything you produce goes into `<original-name>_reviewed.docx`, never
+Work on a **copy**: everything you produce goes into `<original-name> KYS 검토.docx` (append " KYS
+검토" to the original filename, before the `.docx` extension — keep the original name intact rather
+than replacing it, so the file is still recognizable next to the source in a shared folder). Never
 overwrite the source file.
 
 ## Step 2 — Review, category by category
@@ -145,7 +149,7 @@ comments above.
 
 After editing, re-zip:
 ```
-cd unpacked && rm -f ../<name>_reviewed.docx && zip -Xr ../<name>_reviewed.docx . && cd ..
+cd unpacked && rm -f "../<name> KYS 검토.docx" && zip -Xr "../<name> KYS 검토.docx" . && cd ..
 ```
 Then validate and visually check per the `docx` skill's instructions (`scripts/office/validate.py`,
 then render to PDF/JPEG and look at a few pages — especially any page where you added red text or
@@ -169,9 +173,33 @@ channels instead, both built from the same content:
 2. **A companion file**, `<original-name>_review_summary.docx`, saved next to the reviewed report,
    containing the same content as the chat summary but as a standalone document the reviewer can
    keep, forward, or read without reopening the full report: Results 해석 요약, Conclusion 원문 +
-   국문 번역, and the full list of red-text fixes and comments with their locations. Build it with
-   the `docx` skill's "Create" workflow (docx-js) — plain, readable formatting is enough, this
-   doesn't need to match the report's own template.
+   국문 번역, the full list of red-text fixes and comments with their locations, and — as its last
+   section — a ready-to-send email draft (see below). Build it with the `docx` skill's "Create"
+   workflow (docx-js) — plain, readable formatting is enough, this doesn't need to match the
+   report's own template.
 
 Keep the chat summary tight — the point is the user can decide what to look at without reading the
 whole report again — and let the companion file hold the fuller detail.
+
+### Email draft
+
+Add an "이메일 초안" section at the end of the companion file: a ready-to-paste-into-Outlook email
+from the reviewer to the report's author, telling them what to do next. Read
+`references/email-templates.md` for the two house styles and pick based on what this review
+actually found — not on a fixed rule, on whether there's anything an email needs to *explain*:
+
+- **짧은 형식** when every finding either got fixed directly (red text) or is a single
+  self-contained comment the author can just read in the document — there's nothing the email
+  needs to spell out beyond "check the comments."
+- **상세 형식** when the review turned up enough substantive feedback that leaving it in comments
+  alone would bury it — missing procedure detail, results that need reorganizing into clearer
+  sections, several sentence-level rewrites, or additions needed to the Conclusion/Discussion.
+  Summarize the report's main content as 1-2 numbered themes (drawn from the Objective/Study
+  title), then lay out what needs fixing grouped by where it applies (Procedure/Method, Results,
+  Conclusion, Discussion — only include the groups that actually have something), including any
+  기존 문장 → 수정 제안 pairs you drafted during review.
+
+Address it to the report's author — pull the name from the report's Participants/Study Director
+field. If you don't know their job title (선임/책임/연구원/etc.), use "님" rather than guessing one,
+and say so in the chat so the reviewer can adjust the greeting before sending. Sign off as the
+reviewer identified above.
