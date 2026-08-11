@@ -1,6 +1,6 @@
 ---
 name: report-review
-description: Reviews a biotech/신약 R&D "Experiment Summary" test report (.docx) — antibody/bispecific/biologics discovery experiments such as ELISA, binding/blocking assays, in vivo efficacy studies, etc. Checks typos and awkward phrasing, whether R&D/biotech terminology is used correctly, whether the Planned Schedule / Study Period dates are internally consistent, whether Test Materials & Reagents (Cat No., manufacturer, product name) and Equipment (name, supplier, model) are real and correctly stated, whether the Protocol matches any cited commercial kit manual or referenced paper (missing steps, wrong units), and whether the Results narrative actually matches what the embedded graphs/images/tables show. Writes findings directly into a reviewed copy of the .docx — minor fixes shown as red text, larger issues left as Word comments — and adds a Korean translation of the Conclusion. Use this skill any time the user asks to review, proofread, QC, 검토, 교정, redline, or "check for errors in" an experiment summary / test report / ELN report / 시험 보고서, or hands over a .docx that looks like this template (Study No, ELN Exp No, Test Materials, Materials/Equipment/Reagents tables, Method, Results, Conclusion, References) — even if they just say "이 보고서 좀 봐줘" or paste a file path ending in `Experiment_Summary...docx`.
+description: Reviews a biotech/신약 R&D "Experiment Summary" test report (.docx) — antibody/bispecific/biologics discovery experiments such as ELISA, binding/blocking assays, in vivo efficacy studies, etc. Checks typos and awkward phrasing, whether R&D/biotech terminology is used correctly, whether the Planned Schedule / Study Period dates are internally consistent, whether Test Materials & Reagents (Cat No., manufacturer, product name) and Equipment (name, supplier, model) are real and correctly stated, whether the Protocol matches any cited commercial kit manual or referenced paper (missing steps, wrong units), and whether the Results narrative actually matches what the embedded graphs/images/tables show — including whether the Conclusion fully captures what the Results support. Writes findings directly into a reviewed copy of the .docx as the reviewer's own comments (minor fixes as red text, larger issues as direct, instruction-style Word comments under the reviewer's name) — the Results interpretation and a Korean translation of the Conclusion are delivered separately (chat + a companion summary document), never written into the report body. Use this skill any time the user asks to review, proofread, QC, 검토, 교정, redline, or "check for errors in" an experiment summary / test report / ELN report / 시험 보고서, or hands over a .docx that looks like this template (Study No, ELN Exp No, Test Materials, Materials/Equipment/Reagents tables, Method, Results, Conclusion, References) — even if they just say "이 보고서 좀 봐줘" or paste a file path ending in `Experiment_Summary...docx`.
 ---
 
 # Report Review (Experiment Summary QC)
@@ -11,6 +11,12 @@ etc.) and get used for real scientific decisions — Cat No./vendor errors, wron
 a kit manual, or a misread graph are not cosmetic mistakes, they're the kind of thing that causes
 real confusion later. Two things matter equally: catching real problems, and never inventing a
 "correction" you aren't actually sure about. When you're not sure, say so — don't guess.
+
+## Reviewer identity
+
+Every Word comment you add is written under the reviewer's name, not yours — the team treats this
+as 김영석's review, not an AI's. Use `--author "김영석" --initials "YS"` on every `comment.py` call.
+If a different person is doing the review, ask for their name and initials instead of assuming.
 
 ## Before you start
 
@@ -83,11 +89,17 @@ it (axis labels, trend, magnitude, error bars, legend). Compare that to what the
 shows. Note where the interpretation is accurate, and flag it clearly where the text overstates,
 understates, or misreads the data (e.g. claims "significant difference" from a graph with
 overlapping error bars, or describes a trend the plotted data doesn't show). Also produce a short
-plain-language summary of what each figure/result actually demonstrates — this goes in your Step 4
-summary, not into the document itself.
+plain-language summary of what each figure/result actually demonstrates. This analysis does **not**
+get written into the document — see Step 4 for where it goes.
 
-**Conclusion.** Once satisfied it accurately reflects the Results, translate it into natural
-Korean. This is additive, not a correction — the English stays as-is.
+**Conclusion vs. Results.** Check whether the Conclusion actually captures what your Results
+analysis found — not just whether it's phrased well. It's common for a Conclusion to state the
+headline finding but skip a secondary result, a caveat (small n, no statistical test), or a
+nuance that showed up in Step 2's Results review. If the Conclusion is thinner than what the
+Results actually support, note specifically what's missing and what sentence/bullet you think
+should be added — this becomes a required-addition comment in Step 3, not a silent edit. Also
+prepare a natural Korean translation of the Conclusion as written; this is for the chat summary
+and companion file in Step 4, not for insertion into the document.
 
 ## Step 3 — Apply findings to the document
 
@@ -104,17 +116,32 @@ This is the part that has to be conservative. Two tiers only:
   in-place as red text, not as a tracked edit.
 
 - **Major / judgment call** (an interpretation that seems wrong, a paragraph that needs
-  substantial rewriting, a reference mismatch that needs the author's input, anything where you're
-  making a call rather than stating a verified fact): do **not** edit the sentence. Instead use the
-  `docx` skill's `scripts/comment.py` to attach a comment on that exact text explaining what you
-  think is wrong and how you'd suggest fixing it. Leave the original wording untouched.
+  substantial rewriting, a reference mismatch that needs the author's input, a Conclusion that's
+  missing something the Results support, anything where you're making a call rather than stating a
+  verified fact): do **not** edit the sentence. Instead use the `docx` skill's `scripts/comment.py`
+  — with `--author "김영석" --initials "YS"` (see Reviewer identity above) — to attach a comment on
+  the exact text this concerns. Leave the original wording untouched.
+
+  Write these as instructions to be carried out, not suggestions to be weighed. This is a review
+  gate, not a brainstorm — the author needs to know what to fix, not be offered options. Say what's
+  wrong, say what to do about it, state it as a requirement:
+  - Write "◯◯로 수정 요구." / "◯◯ 근거 추가 요구." / "Conclusion에 ◯◯ 내용 추가 요구." — not "◯◯가
+    어떨까요" or "~하는 것을 제안합니다."
+  - Still say *why* in one clause (a bare command with no reasoning just reads as arbitrary), but
+    keep the why short and the ask unambiguous.
+  - Example: "IC50 수치상 dupilumab 대비 최대 25% 차이 있음(n=2, 통계 검정 없음). 'identical' 표현
+    삭제하고 'comparable'로 수정 요구." — not "identical은 다소 과장된 표현일 수 있어 완화를
+    제안합니다."
 
 - **Uncertain / couldn't verify** (web search was inconclusive for a Cat No. or paper): don't
-  silently leave it and don't guess a fix either — add a comment saying specifically what you
-  checked and that you couldn't confirm it, so a human knows to look.
+  silently leave it and don't guess a fix either — add a comment (same author/tone) stating
+  specifically what you checked and that it couldn't be confirmed, and that it needs the author to
+  verify.
 
-For the Conclusion's Korean translation: insert it as a new paragraph directly after the English
-conclusion, prefixed with `[국문 번역]`, rather than replacing anything.
+Do not insert anything into the document for the Results interpretation or the Conclusion's Korean
+translation — those are chat/companion-file output only (Step 4), never written into the report
+itself. The only things that ever get added to the document body are the red-text fixes and the
+comments above.
 
 After editing, re-zip:
 ```
@@ -126,15 +153,25 @@ comments — to confirm nothing broke and the formatting still looks right).
 
 ## Step 4 — Report back to the user
 
-In the chat (not in the document), give a short structured summary:
+The reviewed `.docx` only ever carries red-text fixes and comments. Everything interpretive —
+the Results analysis and the Conclusion's Korean translation — goes to the user through two other
+channels instead, both built from the same content:
 
-- **자동 수정** (red text) — bullet list of what was fixed and where
-- **검토 의견** (comments) — bullet list of what you flagged as a comment, one line each on why
-- **확인 불가** — anything you couldn't verify and why
-- **Results 요약** — plain-language summary of what the results actually show, and whether the
-  author's interpretation matched
-- **Conclusion (국문)** — the Korean translation you added
-- Path to the reviewed file
+1. **In the chat**, a short structured summary:
+   - **자동 수정** (red text) — bullet list of what was fixed and where
+   - **검토 의견** (comments) — bullet list of what you flagged, one line each on why
+   - **확인 불가** — anything you couldn't verify and why
+   - **Results 요약** — plain-language summary of what the results actually show, and whether the
+     author's interpretation matched, including any gap you found versus the Conclusion
+   - **Conclusion 원문 및 국문 번역**
+   - Paths to both output files (below)
 
-Keep this tight — the point is the user can decide what to look at in the document without reading
-the whole thing again.
+2. **A companion file**, `<original-name>_review_summary.docx`, saved next to the reviewed report,
+   containing the same content as the chat summary but as a standalone document the reviewer can
+   keep, forward, or read without reopening the full report: Results 해석 요약, Conclusion 원문 +
+   국문 번역, and the full list of red-text fixes and comments with their locations. Build it with
+   the `docx` skill's "Create" workflow (docx-js) — plain, readable formatting is enough, this
+   doesn't need to match the report's own template.
+
+Keep the chat summary tight — the point is the user can decide what to look at without reading the
+whole report again — and let the companion file hold the fuller detail.
